@@ -13,9 +13,11 @@ int main(int argc, char *argv[]) {
 
         if (strcmp(userCommand, "exit") == 0) {
             return 0;
+        } else if (strncmp(userCommand, "echo ", 5) == 0) {
+            printf("%s\n", userCommand + 5);
+        } else {
+            printf("%s: command not found\n", userCommand);
         }
-
-        printf("%s: command not found\n", userCommand);
     }
 
     return 0;
