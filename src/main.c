@@ -9,6 +9,54 @@ int command_name(char *command, char *type) {
     return strncmp(command, type, strcspn(command, " ")) == 0;
 }
 
+int find_exe_path(char *executable_name, char *executable_path) {
+    char *original_path = getenv("PATH");
+    char *path_copy = strdup(original_path);
+
+    char *saveptr;
+    char *dir_path = strtok_r(path_copy, ":", &saveptr);
+
+    DIR *dir;
+    struct dirent *entry;
+
+    while (dir_path != NULL) {
+        dir = opendir(dir_path);
+
+        if (dir == NULL) {
+            dir_path = strtok_r(NULL, ":", &saveptr);
+            continue;
+        }
+
+        while ((entry = readdir(dir)) != NULL) {
+            char *entry_name = entry->d_name;
+
+            if (strcmp(entry_name, executable_name) != 0)
+                continue;
+
+            char entry_path[PATH_MAX];
+            snprintf(entry_path, sizeof(entry_path), "%s/%s", dir_path,
+                     entry_name);
+
+            if (access(entry_path, X_OK) == 0) {
+                free(path_copy);
+                closedir(dir);
+
+                strncpy(executable_path, entry_path, PATH_MAX);
+
+                return 0; // success
+            }
+        }
+
+        closedir(dir);
+
+        dir_path = strtok_r(NULL, ":", &saveptr);
+    }
+
+    free(path_copy);
+
+    return -1; // failure
+}
+
 // Process Commands
 void process_echo(char *arguments) { printf("%s\n", arguments); }
 
@@ -26,49 +74,36 @@ void process_type(char *arguments) {
     }
 
     if (builtin == 0) {
-        char *original_path = getenv("PATH");
-        char *path_copy = strdup(original_path);
-
-        char *saveptr;
-        char *dir_path = strtok_r(path_copy, ":", &saveptr);
-
-        DIR *dir;
-        struct dirent *entry;
-
-        while (dir_path != NULL && executable == 0) {
-            dir = opendir(dir_path);
-
-            if (dir == NULL) {
-                dir_path = strtok_r(NULL, ":", &saveptr);
-                continue;
-            }
-
-            while ((entry = readdir(dir)) != NULL && executable == 0) {
-                char *entry_name = entry->d_name;
-
-                if (strcmp(entry_name, arguments) != 0)
-                    continue;
-
-                char entry_path[PATH_MAX];
-                snprintf(entry_path, sizeof(entry_path), "%s/%s", dir_path,
-                         entry_name);
-
-                if (access(entry_path, X_OK) == 0) {
-                    printf("%s is %s\n", arguments, entry_path);
-                    executable = 1;
-                }
-            }
-
-            closedir(dir);
-
-            dir_path = strtok_r(NULL, ":", &saveptr);
+        char path[PATH_MAX];
+        if (find_exe_path(arguments, path) == 0) {
+            printf("%s is %s\n", arguments, path);
+            executable = 1;
         }
-
-        free(path_copy);
     }
 
     if (builtin == 0 && executable == 0) {
         printf("%s: not found\n", arguments);
+    }
+}
+
+void process_not_builtin(char *command_line) {
+    char exe_path[PATH_MAX];
+
+    char *saveptr;
+    char *token = strtok_r(command_line, " ", &saveptr);
+    if (find_exe_path(token, exe_path) == 0) {
+        char *args[20];
+        int i = 0;
+
+        while (token != NULL) {
+            args[i++] = token;
+            token = strtok_r(NULL, " ", &saveptr);
+        }
+        args[i] = NULL;
+
+        execv(exe_path, args);
+    } else {
+        printf("%s: command not found\n", command_line);
     }
 }
 
@@ -94,7 +129,7 @@ int main(int argc, char *argv[]) {
         } else if (command_name(command_line, "type")) {
             process_type(arguments);
         } else {
-            printf("%s: command not found\n", command_line);
+            process_not_builtin(command_line);
         }
     }
 
