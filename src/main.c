@@ -66,7 +66,7 @@ void process_type(char *arguments) {
 
     int builtin = 0;
     int executable = 0;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
         if (strcmp(arguments, builtInCommands[i]) == 0) {
             printf("%s is a shell builtin\n", arguments);
             builtin = 1;
