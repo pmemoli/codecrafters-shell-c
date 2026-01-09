@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <wait.h>
 
 // Utilities
 int command_name(char *command, char *type) {
@@ -101,7 +102,13 @@ void process_not_builtin(char *command_line) {
         }
         args[i] = NULL;
 
-        execv(exe_path, args);
+        int status = fork();
+
+        if (status == 0) {
+            execv(exe_path, args);
+        } else {
+            wait(NULL);
+        }
     } else {
         printf("%s: command not found\n", command_line);
     }
