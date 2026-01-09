@@ -62,29 +62,24 @@ int find_exe_path(char *executable_name, char *executable_path) {
 void process_echo(char *arguments) { printf("%s\n", arguments); }
 
 void process_type(char *arguments) {
-    char *builtInCommands[4] = {"exit", "echo", "type", "pwd"};
+    char *builtInCommands[] = {"exit", "echo", "type", "pwd", NULL};
 
-    int builtin = 0;
-    int executable = 0;
-    for (int i = 0; i < 4; i++) {
+    int i = 0;
+    while (builtInCommands[i] != NULL) {
         if (strcmp(arguments, builtInCommands[i]) == 0) {
             printf("%s is a shell builtin\n", arguments);
-            builtin = 1;
-            break;
+            return;
         }
+        i++;
     }
 
-    if (builtin == 0) {
-        char path[PATH_MAX];
-        if (find_exe_path(arguments, path) == 0) {
-            printf("%s is %s\n", arguments, path);
-            executable = 1;
-        }
+    char path[PATH_MAX];
+    if (find_exe_path(arguments, path) == 0) {
+        printf("%s is %s\n", arguments, path);
+        return;
     }
 
-    if (builtin == 0 && executable == 0) {
-        printf("%s: not found\n", arguments);
-    }
+    printf("%s: not found\n", arguments);
 }
 
 void process_not_builtin(char *command_line) {
@@ -92,25 +87,27 @@ void process_not_builtin(char *command_line) {
 
     char *saveptr;
     char *token = strtok_r(command_line, " ", &saveptr);
-    if (find_exe_path(token, exe_path) == 0) {
-        char *args[20];
-        int i = 0;
 
-        while (token != NULL) {
-            args[i++] = token;
-            token = strtok_r(NULL, " ", &saveptr);
-        }
-        args[i] = NULL;
-
-        int status = fork();
-
-        if (status == 0) {
-            execv(exe_path, args);
-        } else {
-            wait(NULL);
-        }
-    } else {
+    if (find_exe_path(token, exe_path) != 0) {
         printf("%s: command not found\n", command_line);
+        return;
+    }
+
+    char *args[20];
+
+    int i = 0;
+    while (token != NULL) {
+        args[i++] = token;
+        token = strtok_r(NULL, " ", &saveptr);
+    }
+    args[i] = NULL;
+
+    int status = fork();
+
+    if (status == 0) {
+        execv(exe_path, args);
+    } else {
+        wait(NULL);
     }
 }
 
@@ -118,6 +115,11 @@ void process_pwd() {
     char cwd[PATH_MAX];
     getcwd(cwd, sizeof(cwd));
     printf("%s\n", cwd);
+}
+
+void process_cd(char *arguments) {
+    if (chdir(arguments) != 0)
+        printf("cd: %s: No such file or directory\n", arguments);
 }
 
 int main(int argc, char *argv[]) {
@@ -143,6 +145,8 @@ int main(int argc, char *argv[]) {
             process_type(arguments);
         } else if (command_name(command_line, "pwd")) {
             process_pwd();
+        } else if (command_name(command_line, "cd")) {
+            process_cd(arguments);
         } else {
             process_not_builtin(command_line);
         }
