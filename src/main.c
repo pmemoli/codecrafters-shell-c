@@ -62,7 +62,7 @@ int find_exe_path(char *executable_name, char *executable_path) {
 void process_echo(char *arguments) { printf("%s\n", arguments); }
 
 void process_type(char *arguments) {
-    char *builtInCommands[3] = {"exit", "echo", "type"};
+    char *builtInCommands[4] = {"exit", "echo", "type", "pwd"};
 
     int builtin = 0;
     int executable = 0;
