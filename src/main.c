@@ -114,6 +114,12 @@ void process_not_builtin(char *command_line) {
     }
 }
 
+void process_pwd() {
+    char cwd[PATH_MAX];
+    getcwd(cwd, sizeof(cwd));
+    printf("%s\n", cwd);
+}
+
 int main(int argc, char *argv[]) {
     setbuf(stdout, NULL);
 
@@ -135,6 +141,8 @@ int main(int argc, char *argv[]) {
             process_echo(arguments);
         } else if (command_name(command_line, "type")) {
             process_type(arguments);
+        } else if (command_name(command_line, "pwd")) {
+            process_pwd();
         } else {
             process_not_builtin(command_line);
         }
