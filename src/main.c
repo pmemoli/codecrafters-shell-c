@@ -118,6 +118,9 @@ void process_pwd() {
 }
 
 void process_cd(char *arguments) {
+    if (strcmp(arguments, "~") == 0)
+        arguments = getenv("HOME");
+
     if (chdir(arguments) != 0)
         printf("cd: %s: No such file or directory\n", arguments);
 }
