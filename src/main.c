@@ -29,7 +29,13 @@ int parse_args(char *str, char *argv[], int max_args) {
             int in_quote = in_dquote || in_squote;
 
             // Handles Escapes
+            int escape_dquote =
+                *(str + 1) && (*(str + 1) == '\\' || *(str + 1) == '"');
+
             if (*str == '\\' && !in_quote && *(str + 1)) {
+                str++;
+                *dest++ = *str++;
+            } else if (*str == '\\' && in_dquote & escape_dquote) {
                 str++;
                 *dest++ = *str++;
             }
