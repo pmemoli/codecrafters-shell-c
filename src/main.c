@@ -11,7 +11,8 @@
 int parse_args(char *str, char *argv[], int max_args) {
     int argc = 0;
 
-    int inquote = 0;
+    int in_single_quote = 0;
+    int in_double_quote = 0;
     while (*str && argc < max_args) {
         // Jump to first non-whitespace character
         while (*str == ' ')
@@ -25,10 +26,13 @@ int parse_args(char *str, char *argv[], int max_args) {
         char *dest = str;
 
         while (*str) {
-            if (*str == '\'') {
-                inquote = !inquote;
+            if (*str == '\'' && !in_double_quote) {
+                in_single_quote = !in_single_quote;
                 str++;
-            } else if (*str == ' ' && !inquote) {
+            } else if (*str == '"' && !in_single_quote) {
+                in_double_quote = !in_double_quote;
+                str++;
+            } else if (*str == ' ' && !in_single_quote && !in_double_quote) {
                 break;
             } else
                 *dest++ = *str++;
