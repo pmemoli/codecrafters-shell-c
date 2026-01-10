@@ -5,9 +5,45 @@
 #include <unistd.h>
 #include <wait.h>
 
+#define MAX_ARGS 20
+
 // Utilities
-int command_name(char *command, char *type) {
-    return strncmp(command, type, strcspn(command, " ")) == 0;
+int parse_args(char *str, char *argv[], int max_args) {
+    int argc = 0;
+
+    int inquote = 0;
+    while (*str && argc < max_args) {
+        // Jump to first non-whitespace character
+        while (*str == ' ')
+            str++;
+
+        if (!*str)
+            break;
+
+        // Process argument
+        char *start = str;
+        char *dest = str;
+
+        while (*str) {
+            if (*str == '\'') {
+                inquote = !inquote;
+                str++;
+            } else if (*str == ' ' && !inquote) {
+                break;
+            } else
+                *dest++ = *str++;
+        }
+
+        if (*str)
+            str++;
+
+        *dest = '\0';
+        argv[argc++] = start;
+    }
+
+    argv[argc] = NULL;
+
+    return argc;
 }
 
 int find_exe_path(char *executable_name, char *executable_path) {
@@ -59,53 +95,54 @@ int find_exe_path(char *executable_name, char *executable_path) {
 }
 
 // Process Commands
-void process_echo(char *arguments) { printf("%s\n", arguments); }
+void process_echo(char *argv[]) {
+    int i = 1;
+    if (argv[i] != NULL)
+        printf("%s", argv[i++]);
 
-void process_type(char *arguments) {
+    while (argv[i] != NULL) {
+        printf(" %s", argv[i++]);
+    }
+    printf("\n");
+}
+
+void process_type(char *argv[], int argc) {
+    if (argc < 2) {
+        printf("too few arguments\n");
+        return;
+    }
+    char *command = argv[1];
+
     char *builtInCommands[] = {"exit", "echo", "type", "pwd", "cd", NULL};
 
     int i = 0;
     while (builtInCommands[i] != NULL) {
-        if (strcmp(arguments, builtInCommands[i]) == 0) {
-            printf("%s is a shell builtin\n", arguments);
+        if (strcmp(command, builtInCommands[i]) == 0) {
+            printf("%s is a shell builtin\n", command);
             return;
         }
         i++;
     }
 
     char path[PATH_MAX];
-    if (find_exe_path(arguments, path) == 0) {
-        printf("%s is %s\n", arguments, path);
+    if (find_exe_path(command, path) == 0) {
+        printf("%s is %s\n", command, path);
         return;
     }
 
-    printf("%s: not found\n", arguments);
+    printf("%s: not found\n", command);
 }
 
-void process_not_builtin(char *command_line) {
+void process_not_builtin(char *argv[]) {
     char exe_path[PATH_MAX];
-
-    char *saveptr;
-    char *token = strtok_r(command_line, " ", &saveptr);
-
-    if (find_exe_path(token, exe_path) != 0) {
-        printf("%s: command not found\n", command_line);
+    if (find_exe_path(argv[0], exe_path) != 0) {
+        printf("%s: command not found\n", argv[0]);
         return;
     }
 
-    char *args[20];
-
-    int i = 0;
-    while (token != NULL) {
-        args[i++] = token;
-        token = strtok_r(NULL, " ", &saveptr);
-    }
-    args[i] = NULL;
-
     int status = fork();
-
     if (status == 0) {
-        execv(exe_path, args);
+        execv(exe_path, argv);
     } else {
         wait(NULL);
     }
@@ -117,41 +154,50 @@ void process_pwd() {
     printf("%s\n", cwd);
 }
 
-void process_cd(char *arguments) {
-    if (strcmp(arguments, "~") == 0)
-        arguments = getenv("HOME");
+void process_cd(char *argv[], int argc) {
+    if (argc < 2) {
+        printf("too few arguments\n");
+        return;
+    }
+    char *dir = argv[1];
 
-    if (chdir(arguments) != 0)
-        printf("cd: %s: No such file or directory\n", arguments);
+    if (strcmp(dir, "~") == 0)
+        dir = getenv("HOME");
+
+    if (chdir(dir) != 0)
+        printf("cd: %s: No such file or directory\n", dir);
 }
 
-int main(int argc, char *argv[]) {
+int main() {
     setbuf(stdout, NULL);
 
     while (1) {
-        // Prompt
         printf("$ ");
 
-        // Read user command
         char command_line[1024];
         fgets(command_line, sizeof(command_line), stdin);
         command_line[strcspn(command_line, "\n")] = '\0';
 
-        char *arguments = command_line + strcspn(command_line, " ") + 1;
+        char *argv[MAX_ARGS];
+        int argc = parse_args(command_line, argv, MAX_ARGS);
 
-        // Process
-        if (command_name(command_line, "exit")) {
+        if (argc == 0)
+            continue;
+
+        char *command = argv[0];
+
+        if (strcmp(command, "exit") == 0) {
             return 0;
-        } else if (command_name(command_line, "echo")) {
-            process_echo(arguments);
-        } else if (command_name(command_line, "type")) {
-            process_type(arguments);
-        } else if (command_name(command_line, "pwd")) {
+        } else if (strcmp(command, "echo") == 0) {
+            process_echo(argv);
+        } else if (strcmp(command, "type") == 0) {
+            process_type(argv, argc);
+        } else if (strcmp(command, "pwd") == 0) {
             process_pwd();
-        } else if (command_name(command_line, "cd")) {
-            process_cd(arguments);
+        } else if (strcmp(command, "cd") == 0) {
+            process_cd(argv, argc);
         } else {
-            process_not_builtin(command_line);
+            process_not_builtin(argv);
         }
     }
 
