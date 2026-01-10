@@ -28,12 +28,12 @@ int parse_args(char *str, char *argv[], int max_args) {
         while (*str) {
             int in_quote = in_dquote || in_squote;
 
-            // Handle escape outside quotes
+            // Handles Escapes
             if (*str == '\\' && !in_quote && *(str + 1)) {
                 str++;
                 *dest++ = *str++;
             }
-            // Handle quotes
+            // Handle Quotes
             else if (*str == '\'' && !in_dquote) {
                 in_squote = !in_squote;
                 str++;
@@ -41,10 +41,12 @@ int parse_args(char *str, char *argv[], int max_args) {
                 in_dquote = !in_dquote;
                 str++;
             }
-            // Break and advance
+            // Break condition
             else if (*str == ' ' && !in_quote) {
                 break;
-            } else
+            }
+            // Update argument
+            else
                 *dest++ = *str++;
         }
 
