@@ -7,15 +7,19 @@
 
 #define MAX_ARGS 20
 
+int begins_schar(char *str, char c) {
+    return (*str == c && *(str - 1) != '\\');
+}
+
 // Utilities
 int parse_args(char *str, char *argv[], int max_args) {
     int argc = 0;
 
-    int in_single_quote = 0;
-    int in_double_quote = 0;
+    int in_squote = 0;
+    int in_dquote = 0;
     while (*str && argc < max_args) {
         // Jump to first non-whitespace character
-        while (*str == ' ')
+        while (begins_schar(str, ' '))
             str++;
 
         if (!*str)
@@ -26,13 +30,15 @@ int parse_args(char *str, char *argv[], int max_args) {
         char *dest = str;
 
         while (*str) {
-            if (*str == '\'' && !in_double_quote) {
-                in_single_quote = !in_single_quote;
+            if (begins_schar(str, '\\'))
                 str++;
-            } else if (*str == '"' && !in_single_quote) {
-                in_double_quote = !in_double_quote;
+            else if (begins_schar(str, '\'') && !in_dquote) {
+                in_squote = !in_squote;
                 str++;
-            } else if (*str == ' ' && !in_single_quote && !in_double_quote) {
+            } else if (begins_schar(str, '"') && !in_squote) {
+                in_dquote = !in_dquote;
+                str++;
+            } else if (begins_schar(str, ' ') && !in_squote && !in_dquote) {
                 break;
             } else
                 *dest++ = *str++;
