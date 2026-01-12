@@ -211,7 +211,10 @@ int main() {
         int redirect_stdout = 0;
         int skip_command = 0;
         for (int i = 0; argv[i] != NULL; i++) {
-            if (strcmp(argv[i], ">") == 0 && argv[i + 1] != NULL) {
+            int redirect_char =
+                strcmp(argv[i], ">") == 0 || strcmp(argv[i], "1>") == 0;
+
+            if (redirect_char && argv[i + 1] != NULL) {
                 int pid = fork();
 
                 if (pid == 0) {
