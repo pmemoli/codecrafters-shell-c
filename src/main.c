@@ -211,23 +211,32 @@ int main() {
         int redirect_stdout = 0;
         int skip_command = 0;
         for (int i = 0; argv[i] != NULL; i++) {
-            int redirect_char =
+            int redirect_out_char =
                 strcmp(argv[i], ">") == 0 || strcmp(argv[i], "1>") == 0;
+            int redirect_err_char = strcmp(argv[i], "2>") == 0;
 
-            if (redirect_char && argv[i + 1] != NULL) {
-                int pid = fork();
+            if (!(redirect_out_char || redirect_err_char) ||
+                argv[i + 1] == NULL)
+                continue;
 
-                if (pid == 0) {
-                    redirect_stdout = 1;
-                    freopen(argv[i + 1], "w+", stdout);
-                    argv[i] = NULL;
-                } else {
-                    wait(NULL);
-                    skip_command = 1;
-                }
+            FILE *redirected_stream;
+            if (redirect_err_char)
+                redirected_stream = stderr;
+            else
+                redirected_stream = stdout;
 
-                break;
+            int pid = fork();
+
+            if (pid == 0) {
+                redirect_stdout = 1;
+                freopen(argv[i + 1], "w+", redirected_stream);
+                argv[i] = NULL;
+            } else {
+                wait(NULL);
+                skip_command = 1;
             }
+
+            break;
         }
 
         if (skip_command)
@@ -249,7 +258,6 @@ int main() {
             process_not_builtin(argv);
         }
 
-        // If redirected, kill process
         if (redirect_stdout == 1) {
             exit(0);
         }
