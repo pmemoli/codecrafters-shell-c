@@ -196,6 +196,7 @@ int main() {
     while (1) {
         printf("$ ");
 
+        // Parse command
         char command_line[1024];
         fgets(command_line, sizeof(command_line), stdin);
         command_line[strcspn(command_line, "\n")] = '\0';
@@ -206,8 +207,31 @@ int main() {
         if (argc == 0)
             continue;
 
-        char *command = argv[0];
+        // Redirect stdout
+        int redirect_stdout = 0;
+        int skip_command = 0;
+        for (int i = 0; argv[i] != NULL; i++) {
+            if (strcmp(argv[i], ">") == 0 && argv[i + 1] != NULL) {
+                int pid = fork();
 
+                if (pid == 0) {
+                    redirect_stdout = 1;
+                    freopen(argv[i + 1], "w+", stdout);
+                    argv[i] = NULL;
+                } else {
+                    wait(NULL);
+                    skip_command = 1;
+                }
+
+                break;
+            }
+        }
+
+        if (skip_command)
+            continue;
+
+        // Process commands
+        char *command = argv[0];
         if (strcmp(command, "exit") == 0) {
             return 0;
         } else if (strcmp(command, "echo") == 0) {
@@ -220,6 +244,11 @@ int main() {
             process_cd(argv, argc);
         } else {
             process_not_builtin(argv);
+        }
+
+        // If redirected, kill process
+        if (redirect_stdout == 1) {
+            exit(0);
         }
     }
 
