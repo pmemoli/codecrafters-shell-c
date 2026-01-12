@@ -211,25 +211,37 @@ int main() {
         int redirect_stdout = 0;
         int skip_command = 0;
         for (int i = 0; argv[i] != NULL; i++) {
-            int redirect_out_char =
+            int redirect_out_arg =
                 strcmp(argv[i], ">") == 0 || strcmp(argv[i], "1>") == 0;
-            int redirect_err_char = strcmp(argv[i], "2>") == 0;
+            int redirect_err_arg = strcmp(argv[i], "2>") == 0;
 
-            if (!(redirect_out_char || redirect_err_char) ||
-                argv[i + 1] == NULL)
+            int append_out_arg =
+                strcmp(argv[i], ">>") == 0 || strcmp(argv[i], "1>>") == 0;
+            int append_err_arg = strcmp(argv[i], "2>>") == 0;
+
+            int redirect_stream = redirect_out_arg || redirect_err_arg;
+            int append_stream = append_out_arg || append_err_arg;
+
+            if (!(redirect_stream || append_stream) || argv[i + 1] == NULL)
                 continue;
 
             FILE *redirected_stream;
-            if (redirect_err_char)
+            if (redirect_err_arg || append_err_arg)
                 redirected_stream = stderr;
             else
                 redirected_stream = stdout;
+
+            char *mode;
+            if (redirect_stream)
+                mode = "w+";
+            else
+                mode = "a+";
 
             int pid = fork();
 
             if (pid == 0) {
                 redirect_stdout = 1;
-                freopen(argv[i + 1], "w+", redirected_stream);
+                freopen(argv[i + 1], mode, redirected_stream);
                 argv[i] = NULL;
             } else {
                 wait(NULL);
