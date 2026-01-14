@@ -162,8 +162,7 @@ void process_not_builtin(char *argv[]) {
         return;
     }
 
-    int status = fork();
-    if (status == 0) {
+    if (!fork()) {
         execv(exe_path, argv);
     } else {
         wait(NULL);
@@ -190,6 +189,103 @@ void process_cd(char *argv[], int argc) {
         printf("cd: %s: No such file or directory\n", dir);
 }
 
+int apply_redirection(char *argv[]) {
+    // Returns 0 for child process
+    int redirected = 1;
+
+    for (int i = 0; argv[i] != NULL; i++) {
+        int redirect_out_arg =
+            strcmp(argv[i], ">") == 0 || strcmp(argv[i], "1>") == 0;
+        int redirect_err_arg = strcmp(argv[i], "2>") == 0;
+
+        int append_out_arg =
+            strcmp(argv[i], ">>") == 0 || strcmp(argv[i], "1>>") == 0;
+        int append_err_arg = strcmp(argv[i], "2>>") == 0;
+
+        int redirect_stream = redirect_out_arg || redirect_err_arg;
+        int append_stream = append_out_arg || append_err_arg;
+
+        if (!(redirect_stream || append_stream) || argv[i + 1] == NULL)
+            continue;
+
+        FILE *redirected_stream;
+        if (redirect_err_arg || append_err_arg)
+            redirected_stream = stderr;
+        else
+            redirected_stream = stdout;
+
+        char *mode;
+        if (redirect_stream)
+            mode = "w+";
+        else
+            mode = "a+";
+
+        if (!fork()) {
+            freopen(argv[i + 1], mode, redirected_stream);
+            argv[i] = NULL;
+        } else
+            wait(NULL);
+
+        break;
+    }
+
+    return redirected;
+}
+
+int apply_pipes(char *argv[]) {
+    // Returns 0 for child process, 1 for no pipe applied, 2 for handled
+
+    for (int i = 0; argv[i] != NULL; i++) {
+        int pipe_arg = strcmp(argv[i], "|") == 0;
+        if (!pipe_arg || argv[i + 1] == NULL)
+            continue;
+
+        int pfds[2];
+        pipe(pfds);
+
+        // Handles left command
+        pid_t pid1 = fork();
+        if (pid1 == 0) {
+            close(1);     // Closes stdout
+            dup(pfds[1]); // Makes fd 1 be the write end of the pipe
+            close(pfds[0]);
+            close(pfds[1]);
+            argv[i] = NULL;
+
+            return 0;
+        }
+
+        // Handles right command
+        pid_t pid2 = fork();
+        if (pid2 == 0) {
+            close(0);     // Closes stdin
+            dup(pfds[0]); // Makes fd 0 be the read end of the pipe
+            close(pfds[0]);
+            close(pfds[1]);
+
+            // Shift argv i + 1 places to the left
+            int j = 0;
+            int k = i + 1;
+            while (argv[k] != NULL) {
+                argv[j++] = argv[k++];
+            }
+            argv[j] = NULL;
+
+            return 0;
+        }
+
+        // Parent command (wait)
+        close(pfds[0]);
+        close(pfds[1]);
+        wait(NULL);
+        wait(NULL);
+
+        return 2;
+    }
+
+    return 1;
+}
+
 int main() {
     setbuf(stdout, NULL);
 
@@ -207,57 +303,17 @@ int main() {
         if (argc == 0)
             continue;
 
-        // Redirect stdout
-        int redirect_stdout = 0;
-        int skip_command = 0;
-        for (int i = 0; argv[i] != NULL; i++) {
-            int redirect_out_arg =
-                strcmp(argv[i], ">") == 0 || strcmp(argv[i], "1>") == 0;
-            int redirect_err_arg = strcmp(argv[i], "2>") == 0;
+        // Handles redirection and pipes
+        int redirection_status = apply_redirection(argv);
+        int pipe_status = apply_pipes(argv);
 
-            int append_out_arg =
-                strcmp(argv[i], ">>") == 0 || strcmp(argv[i], "1>>") == 0;
-            int append_err_arg = strcmp(argv[i], "2>>") == 0;
-
-            int redirect_stream = redirect_out_arg || redirect_err_arg;
-            int append_stream = append_out_arg || append_err_arg;
-
-            if (!(redirect_stream || append_stream) || argv[i + 1] == NULL)
-                continue;
-
-            FILE *redirected_stream;
-            if (redirect_err_arg || append_err_arg)
-                redirected_stream = stderr;
-            else
-                redirected_stream = stdout;
-
-            char *mode;
-            if (redirect_stream)
-                mode = "w+";
-            else
-                mode = "a+";
-
-            int pid = fork();
-
-            if (pid == 0) {
-                redirect_stdout = 1;
-                freopen(argv[i + 1], mode, redirected_stream);
-                argv[i] = NULL;
-            } else {
-                wait(NULL);
-                skip_command = 1;
-            }
-
-            break;
-        }
-
-        if (skip_command)
+        if (pipe_status == 2)
             continue;
 
         // Process commands
         char *command = argv[0];
         if (strcmp(command, "exit") == 0) {
-            return 0;
+            exit(0);
         } else if (strcmp(command, "echo") == 0) {
             process_echo(argv);
         } else if (strcmp(command, "type") == 0) {
@@ -270,9 +326,9 @@ int main() {
             process_not_builtin(argv);
         }
 
-        if (redirect_stdout == 1) {
+        // Kills child processes used on redirection and pipes
+        if (redirection_status == 0 || pipe_status == 0)
             exit(0);
-        }
     }
 
     return 0;
