@@ -135,7 +135,8 @@ void process_type(char *argv[], int argc) {
     }
     char *command = argv[1];
 
-    char *builtInCommands[] = {"exit", "echo", "type", "pwd", "cd", NULL};
+    char *builtInCommands[] = {"exit", "echo",    "type", "pwd",
+                               "cd",   "history", NULL};
 
     int i = 0;
     while (builtInCommands[i] != NULL) {
@@ -188,6 +189,8 @@ void process_cd(char *argv[], int argc) {
     if (chdir(dir) != 0)
         printf("cd: %s: No such file or directory\n", dir);
 }
+
+void process_history() {}
 
 int apply_redirection(char *argv[]) {
     // Returns 0 for child, 1 for no redirection applied, 2 for parent
@@ -325,6 +328,8 @@ int main() {
             process_pwd();
         } else if (strcmp(command, "cd") == 0) {
             process_cd(argv, argc);
+        } else if (strcmp(command, "history") == 0) {
+            process_history();
         } else {
             process_not_builtin(argv);
         }
