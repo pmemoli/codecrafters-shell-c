@@ -190,9 +190,7 @@ void process_cd(char *argv[], int argc) {
 }
 
 int apply_redirection(char *argv[]) {
-    // Returns 0 for child process
-    int redirected = 1;
-
+    // Returns 0 for child, 1 for no redirection applied, 2 for parent
     for (int i = 0; argv[i] != NULL; i++) {
         int redirect_out_arg =
             strcmp(argv[i], ">") == 0 || strcmp(argv[i], "1>") == 0;
@@ -223,17 +221,18 @@ int apply_redirection(char *argv[]) {
         if (!fork()) {
             freopen(argv[i + 1], mode, redirected_stream);
             argv[i] = NULL;
-        } else
+            return 0;
+        } else {
             wait(NULL);
-
-        break;
+            return 2;
+        }
     }
 
-    return redirected;
+    return 1;
 }
 
 int apply_pipes(char *argv[]) {
-    // Returns 0 for child process, 1 for no pipe applied, 2 for handled
+    // Returns 0 for child, 1 for no pipes applied, 2 for parent
 
     for (int i = 0; argv[i] != NULL; i++) {
         int pipe_arg = strcmp(argv[i], "|") == 0;
@@ -307,7 +306,7 @@ int main() {
         int redirection_status = apply_redirection(argv);
         int pipe_status = apply_pipes(argv);
 
-        if (pipe_status == 2)
+        if (pipe_status == 2 || redirection_status == 2)
             continue;
 
         // Process commands
