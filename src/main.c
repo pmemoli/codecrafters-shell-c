@@ -245,8 +245,7 @@ int apply_pipes(char *argv[]) {
         // Handles left command
         pid_t pid1 = fork();
         if (pid1 == 0) {
-            close(1);     // Closes stdout
-            dup(pfds[1]); // Makes fd 1 be the write end of the pipe
+            dup2(pfds[1], STDOUT_FILENO);
             close(pfds[0]);
             close(pfds[1]);
             argv[i] = NULL;
@@ -257,8 +256,7 @@ int apply_pipes(char *argv[]) {
         // Handles right command
         pid_t pid2 = fork();
         if (pid2 == 0) {
-            close(0);     // Closes stdin
-            dup(pfds[0]); // Makes fd 0 be the read end of the pipe
+            dup2(pfds[0], STDIN_FILENO);
             close(pfds[0]);
             close(pfds[1]);
 
@@ -269,6 +267,12 @@ int apply_pipes(char *argv[]) {
                 argv[j++] = argv[k++];
             }
             argv[j] = NULL;
+
+            // Handle pipes recursively
+            int status = apply_pipes(argv);
+            if (status == 2) {
+                exit(0);
+            }
 
             return 0;
         }
