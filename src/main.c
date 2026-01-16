@@ -210,14 +210,6 @@ void add_history_entry(History *hist, char *entry) {
     }
 }
 
-void print_history(History *hist, int n) {
-    int i = (hist->end - n) % HISTORY_SIZE;
-    while (i != hist->end) {
-        printf("    %d  %s\n", i + 1, hist->entries[i]);
-        i = (i + 1) % HISTORY_SIZE;
-    }
-}
-
 void process_history(History *hist, char *argv[]) {
     char *mode = "print";
 
@@ -298,6 +290,15 @@ void process_history(History *hist, char *argv[]) {
         printf("    %d  %s\n", i + 1, hist->entries[i]);
         i = (i + 1) % HISTORY_SIZE;
     }
+}
+
+void load_history(History *hist) {
+    char *hist_path = getenv("HISTFILE");
+    if (hist_path == NULL)
+        return;
+
+    char *argv[] = {"history", "-w", hist_path, NULL};
+    process_history(hist, argv);
 }
 
 int apply_redirection(char *argv[]) {
@@ -404,6 +405,7 @@ int main() {
     setbuf(stdout, NULL);
 
     History hist = {0};
+    load_history(&hist);
 
     char *line;
     while ((line = readline("$ ")) != NULL) {
