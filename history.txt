@@ -1,3 +1,2 @@
 hi
-bro
-
+history -w history.txt
