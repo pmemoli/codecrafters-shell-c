@@ -6,6 +6,7 @@
 #include <wait.h>
 
 #define MAX_ARGS 20
+#define HISTORY_SIZE 1000
 
 // Utilities
 int parse_args(char *str, char *argv[], int max_args) {
@@ -190,7 +191,29 @@ void process_cd(char *argv[], int argc) {
         printf("cd: %s: No such file or directory\n", dir);
 }
 
-void process_history() {}
+// Uses a circular buffer
+typedef struct {
+    char *entries[HISTORY_SIZE];
+    int start;
+    int end;
+} History;
+
+void add_history_entry(History *hist, char *entry) {
+    hist->entries[hist->end] = strdup(entry);
+    hist->end = (hist->end + 1) % HISTORY_SIZE;
+    if (hist->end == hist->start) {
+        free(hist->entries[hist->start]);
+        hist->start = (hist->start + 1) % HISTORY_SIZE;
+    }
+}
+
+void process_history(History *hist) {
+    int i = hist->start;
+    while (i != hist->end) {
+        printf("    %d  %s\n", i + 1, hist->entries[i]);
+        i = (i + 1) % HISTORY_SIZE;
+    }
+}
 
 int apply_redirection(char *argv[]) {
     // Returns 0 for child, 1 for no redirection applied, 2 for parent
@@ -295,6 +318,8 @@ int apply_pipes(char *argv[]) {
 int main() {
     setbuf(stdout, NULL);
 
+    History hist = {0};
+
     while (1) {
         printf("$ ");
 
@@ -302,6 +327,11 @@ int main() {
         char command_line[1024];
         fgets(command_line, sizeof(command_line), stdin);
         command_line[strcspn(command_line, "\n")] = '\0';
+
+        if (*command_line == '\0')
+            continue;
+
+        add_history_entry(&hist, command_line);
 
         char *argv[MAX_ARGS];
         int argc = parse_args(command_line, argv, MAX_ARGS);
@@ -329,7 +359,7 @@ int main() {
         } else if (strcmp(command, "cd") == 0) {
             process_cd(argv, argc);
         } else if (strcmp(command, "history") == 0) {
-            process_history();
+            process_history(&hist);
         } else {
             process_not_builtin(argv);
         }
