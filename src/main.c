@@ -292,7 +292,7 @@ void process_history(History *hist, char *argv[]) {
     }
 }
 
-void load_history(History *hist) {
+void load_history_env(History *hist) {
     char *hist_path = getenv("HISTFILE");
     if (hist_path == NULL)
         return;
@@ -300,6 +300,17 @@ void load_history(History *hist) {
     char *argv[] = {"history", "-r", hist_path, NULL};
     process_history(hist, argv);
 }
+
+void update_history_env(History *hist) {
+    char *hist_path = getenv("HISTFILE");
+    if (hist_path == NULL)
+        return;
+
+    char *argv[] = {"history", "-w", hist_path, NULL};
+    process_history(hist, argv);
+}
+
+void process_exit(History *hist) { exit(0); }
 
 int apply_redirection(char *argv[]) {
     // Returns 0 for child, 1 for no redirection applied, 2 for parent
@@ -405,7 +416,7 @@ int main() {
     setbuf(stdout, NULL);
 
     History hist = {0};
-    load_history(&hist);
+    load_history_env(&hist);
 
     char *line;
     while ((line = readline("$ ")) != NULL) {
@@ -435,7 +446,7 @@ int main() {
         // Process commands
         char *command = argv[0];
         if (strcmp(command, "exit") == 0) {
-            exit(0);
+            process_exit(&hist);
         } else if (strcmp(command, "echo") == 0) {
             process_echo(argv);
         } else if (strcmp(command, "type") == 0) {
