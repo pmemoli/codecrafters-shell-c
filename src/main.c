@@ -297,7 +297,7 @@ void load_history(History *hist) {
     if (hist_path == NULL)
         return;
 
-    char *argv[] = {"history", "-w", hist_path, NULL};
+    char *argv[] = {"history", "-r", hist_path, NULL};
     process_history(hist, argv);
 }
 
