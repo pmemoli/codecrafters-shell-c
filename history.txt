@@ -1,2 +1,3 @@
 hi
 history -w history.txt
+history -a history.txt

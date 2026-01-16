@@ -225,6 +225,8 @@ void process_history(History *hist, char *argv[]) {
             mode = "read";
         if (strcmp(argv[1], "-w") == 0)
             mode = "write";
+        if (strcmp(argv[1], "-a") == 0)
+            mode = "append";
     }
 
     // Read from file
@@ -237,6 +239,22 @@ void process_history(History *hist, char *argv[]) {
 
             if (*buffer != '\0')
                 add_history_entry(hist, buffer);
+        }
+
+        fclose(file);
+
+        return;
+    }
+
+    // Append to file
+    if (strcmp(mode, "append") == 0) {
+        FILE *file = fopen(argv[2], "a");
+        char buffer[1024];
+
+        int i = hist->start;
+        while (i != hist->end) {
+            fprintf(file, "%s\n", hist->entries[i]);
+            i = (i + 1) % HISTORY_SIZE;
         }
 
         fclose(file);
