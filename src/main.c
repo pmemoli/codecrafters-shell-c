@@ -198,6 +198,7 @@ typedef struct {
     char *entries[HISTORY_SIZE];
     int start;
     int end;
+    int start_append;
 } History;
 
 void add_history_entry(History *hist, char *entry) {
@@ -246,9 +247,9 @@ void process_history(History *hist, char *argv[]) {
         return;
     }
 
-    // Append to file
-    if (strcmp(mode, "append") == 0) {
-        FILE *file = fopen(argv[2], "a");
+    // Write to file
+    if (strcmp(mode, "write") == 0) {
+        FILE *file = fopen(argv[2], "w");
         char buffer[1024];
 
         int i = hist->start;
@@ -262,16 +263,18 @@ void process_history(History *hist, char *argv[]) {
         return;
     }
 
-    // Write to file
-    if (strcmp(mode, "write") == 0) {
-        FILE *file = fopen(argv[2], "w");
+    // Append to file
+    if (strcmp(mode, "append") == 0) {
+        FILE *file = fopen(argv[2], "a");
         char buffer[1024];
 
-        int i = hist->start;
+        int i = hist->start_append;
         while (i != hist->end) {
             fprintf(file, "%s\n", hist->entries[i]);
             i = (i + 1) % HISTORY_SIZE;
         }
+
+        hist->start_append = hist->end;
 
         fclose(file);
 
