@@ -209,18 +209,49 @@ void add_history_entry(History *hist, char *entry) {
     }
 }
 
-void process_history(History *hist, char *argv[]) {
-    int i;
-    if (argv[1] != NULL) {
-        char *endptr;
-        long n = strtol(argv[1], &endptr, 10);
-        i = (hist->end - n) % HISTORY_SIZE;
+void print_history(History *hist, int n) {
+    int i = (hist->end - n) % HISTORY_SIZE;
+    while (i != hist->end) {
+        printf("    %d  %s\n", i + 1, hist->entries[i]);
+        i = (i + 1) % HISTORY_SIZE;
+    }
+}
 
+void process_history(History *hist, char *argv[]) {
+    char *mode;
+
+    if (argv[1] != NULL && strcmp(argv[1], "-r") == 0)
+        mode = "read";
+    else if (argv[1] != NULL)
+        mode = "printn";
+    else
+        mode = "print";
+
+    // Read from file
+    if (strcmp(mode, "read") == 0) {
+        FILE *file = fopen(argv[2], "r");
+        char buffer[1024];
+
+        while (fgets(buffer, sizeof(buffer), file)) {
+            buffer[strcspn(buffer, "\n")] = '\0';
+
+            if (*buffer != '\0')
+                add_history_entry(hist, buffer);
+        }
+
+        return;
+    }
+
+    // Print
+    int i;
+    if (strcmp(mode, "printn") == 0) {
+        char *endptr;
+        int n = strtol(argv[1], &endptr, 10);
         if (*endptr != '\0') {
             printf("numeric argument expected\n");
             return;
         }
-
+        i = (hist->end - n) % HISTORY_SIZE;
     } else
         i = hist->start;
 
