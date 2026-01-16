@@ -310,7 +310,10 @@ void update_history_env(History *hist) {
     process_history(hist, argv);
 }
 
-void process_exit(History *hist) { exit(0); }
+void process_exit(History *hist) {
+    update_history_env(hist);
+    exit(0);
+}
 
 int apply_redirection(char *argv[]) {
     // Returns 0 for child, 1 for no redirection applied, 2 for parent
