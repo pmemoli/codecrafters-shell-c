@@ -207,8 +207,21 @@ void add_history_entry(History *hist, char *entry) {
     }
 }
 
-void process_history(History *hist) {
-    int i = hist->start;
+void process_history(History *hist, char *argv[]) {
+    int i;
+    if (argv[1] != NULL) {
+        char *endptr;
+        long n = strtol(argv[1], &endptr, 10);
+        i = (hist->end - n) % HISTORY_SIZE;
+
+        if (*endptr != '\0') {
+            printf("numeric argument expected\n");
+            return;
+        }
+
+    } else
+        i = hist->start;
+
     while (i != hist->end) {
         printf("    %d  %s\n", i + 1, hist->entries[i]);
         i = (i + 1) % HISTORY_SIZE;
@@ -359,7 +372,7 @@ int main() {
         } else if (strcmp(command, "cd") == 0) {
             process_cd(argv, argc);
         } else if (strcmp(command, "history") == 0) {
-            process_history(&hist);
+            process_history(&hist, argv);
         } else {
             process_not_builtin(argv);
         }
