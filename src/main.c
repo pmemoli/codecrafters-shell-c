@@ -1,4 +1,6 @@
 #include <dirent.h>
+#include <readline/history.h>
+#include <readline/readline.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -333,24 +335,23 @@ int main() {
 
     History hist = {0};
 
-    while (1) {
-        printf("$ ");
-
-        // Parse command
-        char command_line[1024];
-        fgets(command_line, sizeof(command_line), stdin);
-        command_line[strcspn(command_line, "\n")] = '\0';
-
-        if (*command_line == '\0')
+    char *line;
+    while ((line = readline("$ ")) != NULL) {
+        // Parses line
+        if (*line == '\0') {
+            free(line);
             continue;
-
-        add_history_entry(&hist, command_line);
+        }
 
         char *argv[MAX_ARGS];
-        int argc = parse_args(command_line, argv, MAX_ARGS);
+        int argc = parse_args(line, argv, MAX_ARGS);
 
         if (argc == 0)
             continue;
+
+        // Handles history
+        add_history_entry(&hist, line);
+        add_history(line);
 
         // Handles redirection and pipes
         int redirection_status = apply_redirection(argv);
@@ -376,6 +377,8 @@ int main() {
         } else {
             process_not_builtin(argv);
         }
+
+        free(line);
 
         // Kills child processes used on redirection and pipes
         if (redirection_status == 0 || pipe_status == 0)
