@@ -337,6 +337,10 @@ int main() {
 
     char *line;
     while ((line = readline("$ ")) != NULL) {
+        // Handles history
+        add_history_entry(&hist, line);
+        add_history(line);
+
         // Parses line
         if (*line == '\0') {
             free(line);
@@ -348,10 +352,6 @@ int main() {
 
         if (argc == 0)
             continue;
-
-        // Handles history
-        add_history_entry(&hist, line);
-        add_history(line);
 
         // Handles redirection and pipes
         int redirection_status = apply_redirection(argv);
