@@ -60,8 +60,10 @@ Trie *prefix_node(Trie *root, char *prefix) {
 
 void greedy_autocomplete(Trie *root, char *line) {
     Trie *node = prefix_node(root, line);
-    if (!node)
+    if (!node) {
+        printf("%c", '\a');
         return;
+    }
 
     char extension[100];
     int i = 0;
