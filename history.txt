@@ -1,4 +1,0 @@
-echo hi
-echo hi
-history -a history.txt
-history -a history.txt
