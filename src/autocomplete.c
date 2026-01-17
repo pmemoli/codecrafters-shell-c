@@ -45,7 +45,6 @@ void trie_free(Trie *root) {
 void insert_builtins(Trie *root) {
     int i = 0;
     while (built_in_commands[i] != NULL) {
-        printf("%s\n", built_in_commands[i]);
         trie_insert(root, built_in_commands[i++]);
     }
 }
