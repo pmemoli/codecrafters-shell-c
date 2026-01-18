@@ -9,13 +9,12 @@ typedef struct Trie {
 } Trie;
 
 Trie *trie_init();
-void trie_insert(Trie *root, char *word);
-int trie_search(Trie *root, char *word);
+void trie_insert(Trie *root, const char *word);
+int trie_search(Trie *root, const char *word);
 void trie_free(Trie *root);
 
 void insert_builtins(Trie *root);
 void insert_executables(Trie *root);
-void greedy_autocomplete(Trie *root, char *line);
-void print_all_with_prefix(Trie *root, char *prefix);
+char *autocomplete_generator(Trie *root, const char *prefix, int *state);
 
 #endif

@@ -17,16 +17,13 @@
 
 Trie *command_trie;
 
-int tab_handler(int count, int key) {
-    char *line = strdup(rl_line_buffer);
+char *trie_generator(const char *text, int state) {
+    return autocomplete_generator(command_trie, text, &state);
+}
 
-    greedy_autocomplete(command_trie, line);
-    rl_replace_line(line, 0);
-    rl_point = strlen(line);
-
-    free(line);
-
-    return 0;
+char **trie_completion(const char *text, int start, int end) {
+    rl_attempted_completion_over = 1;
+    return rl_completion_matches(text, trie_generator);
 }
 
 int main() {
@@ -36,9 +33,12 @@ int main() {
     load_history_env(&hist);
 
     command_trie = trie_init();
+    trie_insert(command_trie, "xyz_foo");
+    trie_insert(command_trie, "xyz_foo_bar");
     insert_builtins(command_trie);
     insert_executables(command_trie);
-    rl_bind_key('\t', tab_handler);
+
+    rl_attempted_completion_function = trie_completion;
 
     char *line;
     while ((line = readline("$ ")) != NULL) {

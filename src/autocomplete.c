@@ -12,7 +12,7 @@ Trie *trie_init() {
     return node;
 }
 
-void trie_insert(Trie *root, char *word) {
+void trie_insert(Trie *root, const char *word) {
     while (*word) {
         char index = *word;
         if (!root->children[index])
@@ -24,7 +24,7 @@ void trie_insert(Trie *root, char *word) {
     root->is_end_of_word = 1;
 }
 
-int trie_search(Trie *root, char *word) {
+int trie_search(Trie *root, const char *word) {
     while (*word && root) {
         root = root->children[*word];
         word++;
@@ -86,7 +86,7 @@ void insert_executables(Trie *root) {
     free(path_copy);
 }
 
-Trie *prefix_node(Trie *root, char *prefix) {
+Trie *prefix_node(Trie *root, const char *prefix) {
     while (*prefix && root) {
         root = root->children[*prefix];
         prefix++;
@@ -95,28 +95,39 @@ Trie *prefix_node(Trie *root, char *prefix) {
     return root;
 }
 
-void greedy_autocomplete(Trie *root, char *line) {
-    Trie *node = prefix_node(root, line);
-    if (!node) {
-        printf("%c", '\a');
-        return;
+char *autocomplete_generator_aux(Trie *root, const char *prefix, int *state) {
+    if (root->is_end_of_word) {
+        if (*state == 0)
+            return strdup(prefix);
+        else
+            (*state)--;
     }
 
-    char extension[100];
-    int i = 0;
+    int prefix_len = strlen(prefix);
 
-    while (!node->is_end_of_word) {
-        for (int j = 0; j < CHAR_SIZE; j++) {
-            if (node->children[j]) {
-                extension[i++] = j;
-                node = node->children[j];
-                break;
-            }
-        }
+    for (int i = 0; i < CHAR_SIZE; i++) {
+        if (!root->children[i])
+            continue;
+
+        char extension[256];
+        strcpy(extension, prefix);
+        extension[prefix_len] = i;
+        extension[prefix_len + 1] = '\0';
+
+        char *word =
+            autocomplete_generator_aux(root->children[i], extension, state);
+
+        if (word)
+            return word;
     }
-    extension[i] = '\0';
-    strcat(extension, " ");
 
-    line = realloc(line, strlen(line) + strlen(extension) + 1);
-    strcat(line, extension);
+    return NULL;
+}
+
+char *autocomplete_generator(Trie *root, const char *prefix, int *state) {
+    Trie *node = prefix_node(root, prefix);
+    if (!node)
+        return NULL;
+
+    return autocomplete_generator_aux(node, prefix, state);
 }
