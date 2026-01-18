@@ -33,8 +33,6 @@ int main() {
     load_history_env(&hist);
 
     command_trie = trie_init();
-    trie_insert(command_trie, "xyz_foo");
-    trie_insert(command_trie, "xyz_foo_bar");
     insert_builtins(command_trie);
     insert_executables(command_trie);
 
