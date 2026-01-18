@@ -10,6 +10,7 @@
 
 #define HISTORY_SIZE 1000
 
+// History is in its own source file
 char *built_in_commands[] = {"exit", "echo",    "type", "pwd",
                              "cd",   "history", NULL};
 

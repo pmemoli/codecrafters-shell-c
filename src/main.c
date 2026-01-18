@@ -37,6 +37,7 @@ int main() {
 
     command_trie = trie_init();
     insert_builtins(command_trie);
+    insert_executables(command_trie);
     rl_bind_key('\t', tab_handler);
 
     char *line;
